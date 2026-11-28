@@ -12,6 +12,8 @@ using namespace std::chrono_literals;
 #include <commands.h>
 #include "loader.hxx"
 
+#define LOAD_SKILLS_ON_STARTUP 0
+
 typedef void (*LOAD_SKILLS)(void* unknown_ptr, int* unknown_int_ptr, int unknown_int);
 LOAD_SKILLS address_load_skills = nullptr;
 LOAD_SKILLS original_load_skills = nullptr;
@@ -27,6 +29,7 @@ void hook_load_skills(void* unknown_ptr, int* unknown_int_ptr, int unknown_int) 
 }
 
 void __stdcall plugin_thread(void* plugin_handle) {
+#if LOAD_SKILLS_ON_STARTUP
     const uintptr_t pduwp = (uintptr_t)GetModuleHandle(nullptr);
     address_load_skills = (LOAD_SKILLS) (pduwp + offset_load_skills);
 
@@ -35,12 +38,13 @@ void __stdcall plugin_thread(void* plugin_handle) {
         LOG_MSG(error, "Failed to start MinHook.\n");
     }
 
-    if (MH_CreateHook(address_load_skills, &hook_load_skills, (void**) &original_load_skills) != MH_OK) {
+    if (MH_CreateHook((void*)address_load_skills, (void*)&hook_load_skills, (void**) &original_load_skills) != MH_OK) {
         LOG_MSG(error, "Failed to create hook.\n");
     }
-    if (MH_EnableHook(address_load_skills) != MH_OK) {
+    if (MH_EnableHook((void*)address_load_skills) != MH_OK) {
         LOG_MSG(error, "Failed to enable hook.\n");
     }
+#endif
 
     std::ios_base::sync_with_stdio(true);
     command_register(command_load_skill, "skill_loader", "load");
